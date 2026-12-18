@@ -1,0 +1,18 @@
+[Unit]
+Description=llama-server AI chat/roleplay (Gemma 4 12B Uncensored, OpenAI API port 9932)
+After=network.target
+Conflicts=llama-server.service
+
+[Service]
+Type=simple
+WorkingDirectory=%h/Development/localllm
+Environment=PROFILE=chat
+Environment=BIND_HOST=127.0.0.1
+Environment=PORT=9932
+Environment=THREADS=6
+ExecStart=%h/Development/localllm/scripts/start-server.sh
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

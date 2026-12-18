@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Repository-local roleplay chat launcher (equivalent to ~/.local/bin/gemma-chat).
+# Switches to the chat server (port 9932) and opens the streaming terminal REPL.
+set -euo pipefail
+ROOT="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
+"$ROOT/scripts/mode.sh" chat
+exec python3 "$ROOT/scripts/chat-repl.py" "$@"

@@ -1,0 +1,10 @@
+# Local weights and binaries (downloaded/built by scripts/setup.sh)
+/bin/
+/models/
+
+# Python
+__pycache__/
+*.pyc
+
+# Runtime / verification logs
+bench/*.log

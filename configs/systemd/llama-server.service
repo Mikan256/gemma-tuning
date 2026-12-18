@@ -1,0 +1,20 @@
+[Unit]
+Description=llama-server dev subagent (Gemma 4 12B Uncensored, OpenAI API port 9931)
+After=network.target
+Conflicts=llama-server-chat.service
+
+[Service]
+Type=simple
+WorkingDirectory=%h/Development/localllm
+Environment=PROFILE=dev
+Environment=BIND_HOST=127.0.0.1
+Environment=PORT=9931
+Environment=THREADS=6
+ExecStart=%h/Development/localllm/scripts/start-server.sh
+Restart=on-failure
+RestartSec=5
+# GPU を使うのでデスクトップセッション前に起動しても動くように linger を有効化する
+# ( systemctl --user enable した後に: sudo loginctl enable-linger $USER )
+
+[Install]
+WantedBy=default.target

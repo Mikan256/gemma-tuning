@@ -1,0 +1,52 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "providers": {
+    "local-llama": {
+      "name": "Local llama.cpp Dev (Gemma 4)",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": {
+        "baseURL": "http://127.0.0.1:9931/v1",
+        "apiKey": "local"
+      },
+      "models": {
+        "gemma-4-uncensored": {
+          "name": "Gemma 4 12B Uncensored — Dev/Subagent (local QAT Q4_K_M + MTP)",
+          "capabilities": {
+            "tools": true,
+            "input": ["text"],
+            "output": ["text"],
+            "temperature": true
+          },
+          "limit": {
+            "context": 131072,
+            "output": 4096
+          }
+        }
+      }
+    },
+    "local-llama-chat": {
+      "name": "Local llama.cpp Chat/Roleplay (Gemma 4)",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": {
+        "baseURL": "http://127.0.0.1:9932/v1",
+        "apiKey": "local"
+      },
+      "models": {
+        "gemma-4-uncensored": {
+          "name": "Gemma 4 12B Uncensored — Roleplay/Chat (local QAT Q4_K_M + MTP)",
+          "capabilities": {
+            "tools": true,
+            "input": ["text"],
+            "output": ["text"],
+            "temperature": true
+          },
+          "limit": {
+            "context": 131072,
+            "output": 4096
+          }
+        }
+      }
+    }
+  },
+  "model": "local-llama/gemma-4-uncensored"
+}
