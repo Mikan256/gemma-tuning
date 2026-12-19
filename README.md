@@ -80,7 +80,12 @@ cp configs/systemd/gemma-harness.service ~/.config/systemd/user/
 systemctl --user daemon-reload
 systemctl --user enable --now gemma-harness.service
 ```
-- ファイアウォールで **LAN内のみ** TCP 8787 を許可（ルーターのポート開放はしない）
+- ファイアウォールで **LAN内のみ** TCP 8787 を許可（ルーターのポート開放はしない）。openSUSE の firewalld では例えば:
+  ```bash
+  sudo firewall-cmd --permanent --add-rich-rule='rule family="ipv4" source address="192.168.1.0/24" port port="8787" protocol="tcp" accept'
+  sudo firewall-cmd --reload
+  ```
+  （サブネットは実際のWi-Fiに合わせる。`--add-port=8787/tcp` でも可）
 - PCのWi-Fi IPはルーターで固定割当を推奨
 - ペアリング情報（URL・トークン・ANSI QRコード）を表示:
   ```bash
@@ -104,6 +109,7 @@ systemctl --user enable --now gemma-harness.service
   - JDK 21 / Android SDK をGitHubランナー上で準備し `./gradlew :app:assembleRelease`
   - APKを Actions Artifacts `gemma-chat-android` にアップロード
   - `android-v*` タグpushで **GitHub ReleaseにAPKを添付**
+- 既存リリース: https://github.com/Mikan256/gemma-tuning/releases/tag/android-v0.1.0 （`app-release.apk`）
 - 初回APKを出す例:
   ```bash
   git tag android-v0.1.0 && git push origin android-v0.1.0
