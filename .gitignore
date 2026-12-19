@@ -2,9 +2,19 @@
 /bin/
 /models/
 
-# Python
+# Python / harness venv
 __pycache__/
 *.pyc
+.venv-harness/
+
+# Android local build artifacts (CI builds APK only; no local SDK/Gradle)
+.gradle/
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+*.keystore
+*.jks
 
 # Runtime / verification logs
 bench/*.log

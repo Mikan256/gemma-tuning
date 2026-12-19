@@ -52,6 +52,81 @@ cd gemma-tuning
   別ディレクトリへ clone した場合は unit 内の `WorkingDirectory` / `ExecStart` を書き換えて `~/.config/systemd/user/` に配置し、`systemctl --user daemon-reload`。
 - ロールプレイ用ランチャー `scripts/gemma-chat` は `~/.local/bin/gemma-chat` へコピーまたはシンボリックリンクして使えます。
 
+## モバイルアプリ（Androidネイティブ + PCハーネスAPI + GitHub Actions）
+
+スマホ（同一Wi-Fi内のAndroid）からPCのGemma 4 `chat` サーバーへアクセスするための構成です。
+Android SDK / Gradle は **ローカルに一切インストールせず、APKビルドは GitHub Actions 上でのみ実行**します。
+
+### 構成
+
+```text
+[Androidアプリ Kotlin+Compose]  (APKはGitHub Actionsでビルド)
+   │ HTTP + Bearerトークン（自宅Wi-Fi LAN内）
+   ▼
+[PC] mobile/server.py (FastAPI, port 8787)
+   ├─ 認証 / セッション(SQLite) / キャラクター / 設定 / SSE配信 / トークン計測
+   ├─ POST /api/mode/chat|dev → systemd unit を切替
+   ▼
+[PC] llama-server-chat.service (127.0.0.1:9932, PROFILE=chat)
+```
+
+### 1. PC側ハーネスAPIのセットアップ
+
+```bash
+cd /home/mikan/Development/localllm
+python3 -m venv .venv-harness
+.venv-harness/bin/pip install -r mobile/requirements.txt
+cp configs/systemd/gemma-harness.service ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now gemma-harness.service
+```
+- ファイアウォールで **LAN内のみ** TCP 8787 を許可（ルーターのポート開放はしない）
+- PCのWi-Fi IPはルーターで固定割当を推奨
+- ペアリング情報（URL・トークン・ANSI QRコード）を表示:
+  ```bash
+  ./scripts/mobile-pair.sh
+  ```
+  初回は `~/.config/gemma-harness/token` が自動作成されます（0600）。
+- API仕様: `mobile/API_CONTRACT.md`（`GET /health`, `GET /api/status`, `/api/sessions`, `/api/characters`, `/api/settings`, `/api/tokenize`, `POST /api/sessions/{id}/chat` SSE など）
+
+### 2. GitHub ActionsでAndroid APKをビルド
+
+署名keystoreはPCで1回だけ作成し、GitHub Secretsに登録します（keystore/パスワードはリポジトリにコミットされません）:
+
+```bash
+./scripts/create-android-keystore.sh
+# 表示される gh secret set コマンドを実行（または手動でSecrets登録）
+# Secrets: ANDROID_KEYSTORE_BASE64 / ANDROID_KEYSTORE_PASSWORD / ANDROID_KEY_ALIAS / ANDROID_KEY_PASSWORD
+```
+
+- workflow: `.github/workflows/android-build.yml`
+  - `main` へ `android/**` をpush、または `workflow_dispatch` で起動
+  - JDK 21 / Android SDK をGitHubランナー上で準備し `./gradlew :app:assembleRelease`
+  - APKを Actions Artifacts `gemma-chat-android` にアップロード
+  - `android-v*` タグpushで **GitHub ReleaseにAPKを添付**
+- 初回APKを出す例:
+  ```bash
+  git tag android-v0.1.0 && git push origin android-v0.1.0
+  ```
+- スマホ側: GitHub ReleaseのAPK（またはActions Artifacts）をAndroid端末でダウンロードし、提供元不明アプリの許可を経てインストール
+
+### 3. Androidアプリの使い方
+
+1. アプリ「Gemma Chat」を起動
+2. PCで `./scripts/mobile-pair.sh` を実行して得た **URL（例: http://192.168.x.x:8787）** と **トークン** を入力して接続
+3. 「新規セッション」を作成 → チャット画面でストリーミング対話
+   - 送信 / 生成停止 / 再生成 / 1ターン取消 / 編集して再送
+   - キャラクター（システムプロンプト・ユーザーペルソナ）の作成・割当
+   - 設定画面: temperature / top_p / top_k / min_p / repeat / presence / max_tokens、モード切替（chat / dev）
+4. 初回接続時、チャットサーバーが停止していれば自動で `chat` モードへ切替（devサーバーは `Conflicts=` で停止）
+
+### Androidアプリのソース構成
+
+- `android/` — Kotlin + Jetpack Compose (Material 3), package `com.mikan256.gemmachat`
+  - `MainActivity.kt` / `AppViewModel.kt` / `ApiClient.kt` / `ApiModels.kt` / `SessionStore.kt` / `ui/Screens.kt` / `ui/Theme.kt`
+  - 画面: 接続、セッション一覧、チャット、キャラクター、設定
+  - ローカルビルドなし（SDK/GradleをPCへ置かない）。APKはGitHub Actionsのみで生成。
+
 ## クイックスタート
 
 ### 1. OpenAI 互換サーバーを起動
@@ -269,6 +344,17 @@ localllm/
 │   ├── Gemma4-12B-QAT-Uncensored-HauhauCS-Balanced-Q4_K_M.gguf
 │   ├── mtp-gemma-4-12B-it.gguf
 │   └── mmproj-Gemma4-12B-QAT-Uncensored-HauhauCS-Balanced-BF16.gguf
+├── .github/workflows/
+│   └── android-build.yml          # GitHub Actions: Android release APK build / release
+├── android/                       # Androidネイティブアプリ (Kotlin + Jetpack Compose)
+├── mobile/
+│   ├── API_CONTRACT.md            # モバイルハーネスAPI仕様
+│   ├── server.py                  # FastAPIハーネス (SQLite/認証/SSE/mode切替)
+│   ├── requirements.txt
+│   └── tests/test_api.py
+├── configs/
+│   ├── systemd/                   # llama-server.service / llama-server-chat.service / gemma-harness.service
+│   └── opencode.jsonc.example     # theiacode/opencode 設定例
 ├── scripts/
 │   ├── env.sh                     # LD_LIBRARY_PATH 等の設定
 │   ├── start-server.sh            # llama-server 起動 (dev/chat/balanced/fast/quality/long/max/vision)
@@ -276,6 +362,8 @@ localllm/
 │   ├── chat-repl.py               # chatサーバー(9932)用 ストリーミング対話クライアント
 │   ├── mode.sh                    # dev/chat ロールのサーバー切替 (systemd Conflicts)
 │   ├── theiacode-profile.sh       # dev サーバーのプロファイルと context 上限を切替
+│   ├── mobile-pair.sh             # モバイルペアリング情報（URL/トークン/QR）表示
+│   ├── create-android-keystore.sh # Android署名keystore作成+Secrets手順表示
 │   └── benchmark.sh               # llama-bench 実行
 └── bench/                         # ベンチ結果・検証ログ
 ```

@@ -1,0 +1,35 @@
+# Gemma Harness Mobile API user service
+#
+# Install:
+#   python3 -m venv %h/Development/localllm/.venv-harness
+#   %h/Development/localllm/.venv-harness/bin/pip install -r %h/Development/localllm/mobile/requirements.txt
+#   mkdir -p ~/.config/systemd/user
+#   cp %h/Development/localllm/configs/systemd/gemma-harness.service ~/.config/systemd/user/
+#   systemctl --user daemon-reload
+#   systemctl --user enable --now gemma-harness.service
+#   # Token (optional; auto-generated 0600 at ~/.config/gemma-harness/token if unset):
+#   #   systemctl --user edit gemma-harness.service   # add Environment=GEMMA_HARNESS_TOKEN=...
+#   #   or run scripts/mobile-pair.sh after starting the service
+#
+# Firewall: restrict port 8787 to the LAN only (e.g. ufw allow from 192.168.0.0/16 to any port 8787 proto tcp).
+# Do not expose this service to the public internet; it is unauthenticated on /health and token-protected elsewhere.
+
+[Unit]
+Description=Gemma Harness Mobile API (FastAPI, port 8787)
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/Development/localllm
+Environment=GEMMA_HARNESS_HOST=0.0.0.0
+Environment=GEMMA_HARNESS_PORT=8787
+# Optional overrides:
+# Environment=GEMMA_HARNESS_TOKEN=replace-with-token
+# Environment=GEMMA_LLAMA_URL=http://127.0.0.1:9932
+# Environment=GEMMA_HARNESS_DB=%h/.local/share/gemma-harness/harness.db
+ExecStart=%h/Development/localllm/.venv-harness/bin/python -m uvicorn mobile.server:app --app-dir %h/Development/localllm --host 0.0.0.0 --port 8787
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target

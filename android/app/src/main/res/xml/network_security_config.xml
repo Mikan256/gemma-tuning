@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!--
+        ローカルネットワーク内の PC で動作する Gemma Chat モバイル API へ
+        HTTP (平文) で接続するための MVP 設定。
+        本番/公開ネットワークでは HTTPS + トークン認証へ移行すること。
+    -->
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>
