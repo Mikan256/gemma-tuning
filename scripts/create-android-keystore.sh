@@ -21,10 +21,8 @@ if [ -z "$KEYSTORE_PASSWORD" ]; then
     KEYSTORE_PASSWORD="$(generate_password)"
 fi
 
-KEY_PASSWORD="${ANDROID_KEY_PASSWORD:-${KEY_PASSWORD:-}}"
-if [ -z "$KEY_PASSWORD" ]; then
-    KEY_PASSWORD="$(generate_password)"
-fi
+# PKCS12 keystores (default in modern JDKs) use the store password as key password.
+KEY_PASSWORD="$KEYSTORE_PASSWORD"
 
 mkdir -p "$KEYSTORE_DIR"
 chmod 700 "$KEYSTORE_DIR"
